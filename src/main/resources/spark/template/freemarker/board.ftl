@@ -72,6 +72,7 @@
 		<div id="turn-display-container"></div>
 
 		<input type="button" class="btn btn-primary" id="end-turn-btn" value="End Turn"><br>
+				<button type="button" class="btn btn-default btn-sm" id="fit-board-btn" title="Fit the whole board on screen (it also fits itself until you pan or zoom)" style="margin:4px 0 0 15px;">Fit board</button>
 		<div id="chat-container">
 		    <div id="chat"></div>
 			<div id="chatControls">
@@ -173,6 +174,9 @@
 						</div>
 		    		</li>
 		    		<!-- C&K Build Options (hidden by default, shown via JS) -->
+		    		<li class="list-group-item cursed-build-option hidden">
+				    	<input type="button" class="btn btn-default build-btn" id="rebuild-btn" value="Rebuild / Repair" title="Rebuild a ruined building or repair a damaged one. Settlement: 1 brick + 1 wood. City: 1 brick + 1 ore or 1 concrete. Factory: 2 brick or 2 concrete. Capitol: 2 brick + 1 ore + 1 concrete.">
+		    		</li>
 		    		<li class="list-group-item cursed-build-option hidden">
 				    	<input type="button" class="btn btn-default build-btn" id="factory-build-btn" value="Build Factory" title="Upgrade one of your settlements. 1 VP. Up to 2.">
 				    	<br>
@@ -743,6 +747,7 @@
             
 			<!-- Cursed Catan development cards -->
 			<div id="cursed-cards-panel" class="col-xs-12 cursed-card-option hidden">
+				<button type="button" class="btn btn-link btn-xs" id="cursed-cards-toggle" title="Show or hide your Cursed cards" style="padding:0 4px 0 0;">&#9662;</button>
 				<span class="cursed-panel-label">Cursed cards:</span>
 				<span id="cursed-playable-cards"></span>
 				<span id="cursed-held-cards"></span>
@@ -773,6 +778,88 @@
 	<div id="deploy-placed"></div>
 	<button type="button" class="btn btn-default btn-xs" id="deploy-undo-btn">Undo</button>
 	<button type="button" class="btn btn-primary btn-xs" id="deploy-confirm-btn" disabled>Confirm deployment</button>
+</div>
+
+<!-- Cursed Catan: choose a tile to strike with an Atomic Bomb -->
+<div id="launch-panel" class="hidden">
+	<div><strong>Atomic Bomb</strong>: click the tile to strike.</div>
+	<button type="button" class="btn btn-default btn-xs" id="launch-cancel-btn">Cancel</button>
+</div>
+
+<!-- Cursed Catan: pay for a Research Point -->
+<div class="modal fade" id="research-modal" tabindex="-1" role="dialog">
+	<div class="modal-dialog" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+				<h4 class="modal-title">Research: <span id="research-node-name"></span></h4>
+			</div>
+			<div class="modal-body">
+				<p>A Research Point costs <strong>3 resources of your choice</strong>.</p>
+				<div id="research-pay-rows"></div>
+				<p>Chosen: <strong id="research-pay-total">0</strong> / 3</p>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+				<button type="button" class="btn btn-primary" id="research-confirm-btn" disabled>Research</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Cursed Catan: Great War actions (build units, move, entrench, fight) -->
+<div id="war-actions" class="hidden">
+	<div><button type="button" class="btn btn-link btn-xs" id="war-actions-toggle" title="Show or hide the war actions" style="padding:0 4px 0 0;">&#9662;</button><strong>War actions</strong> <span id="war-actions-faction"></span></div>
+	<div id="war-mode-buttons">
+		<button type="button" class="btn btn-default btn-xs war-mode-btn" data-mode="build">Build unit</button>
+		<button type="button" class="btn btn-default btn-xs war-mode-btn" data-mode="move">Move</button>
+		<button type="button" class="btn btn-default btn-xs war-mode-btn" data-mode="entrench">Entrench</button>
+		<button type="button" class="btn btn-default btn-xs war-mode-btn" data-mode="fight">Fight</button>
+		<button type="button" class="btn btn-link btn-xs" id="war-cancel-btn">Cancel</button>
+	</div>
+	<div id="war-hint" class="text-muted" style="font-size:12px; margin-top:4px;"></div>
+	<div id="war-form" style="margin-top:4px;"></div>
+</div>
+
+<!-- Cursed Catan: choose which of your units are lost in a fight -->
+<div class="modal fade" id="casualty-modal" tabindex="-1" role="dialog" data-backdrop="static" data-keyboard="false">
+	<div class="modal-dialog" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h4 class="modal-title">Choose your casualties</h4>
+			</div>
+			<div class="modal-body">
+				<p id="casualty-message"></p>
+				<div id="casualty-rows"></div>
+				<p>Chosen: <strong id="casualty-total">0</strong> / <span id="casualty-required">0</span></p>
+				<label style="font-weight:normal;"><input type="checkbox" class="auto-casualties-toggle"> Always pick my casualties for me (cheapest first)</label>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-default" id="casualty-auto-btn">Pick for me</button>
+				<button type="button" class="btn btn-primary" id="casualty-confirm-btn" disabled>Confirm</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Cursed Catan: give cards to a player of your faction -->
+<div class="modal fade" id="gift-modal" tabindex="-1" role="dialog">
+	<div class="modal-dialog" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+				<h4 class="modal-title">Give cards to a teammate</h4>
+			</div>
+			<div class="modal-body">
+				<p>Give to: <select id="gift-to" class="form-control" style="display:inline-block; width:auto;"></select></p>
+				<div id="gift-rows"></div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+				<button type="button" class="btn btn-primary" id="gift-confirm-btn" disabled>Give</button>
+			</div>
+		</div>
+	</div>
 </div>
 
 <!-- Modals -->
