@@ -1064,3 +1064,73 @@ body {
 	max-width: 215px;
 	font-weight: bold;
 }
+
+
+/* ===== Layout for smaller screens ===== */
+
+/* The side panel scrolls instead of being cut off */
+.right-tab-pane {
+	overflow-y: auto;
+	overflow-x: hidden;
+}
+
+/* Cursed games: a wider hand bar so resources and cards share one row,
+   and a Cursed cards panel that never takes over the board */
+body.cursed-game .navbar-fixed-bottom {
+	left: 255px;
+	right: 25%;
+}
+
+body.cursed-game .navbar-fixed-bottom > .col-xs-3 {
+	display: none;
+}
+
+body.cursed-game .navbar-fixed-bottom > .col-xs-6 {
+	width: 100%;
+	float: none;
+}
+
+#cursed-cards-panel {
+	max-height: 78px;
+	overflow-y: auto;
+}
+
+#cursed-cards-panel.collapsed #cursed-playable-cards,
+#cursed-cards-panel.collapsed #cursed-held-cards,
+#cursed-cards-panel.collapsed .cursed-panel-stat {
+	display: none;
+}
+
+#war-actions {
+	max-height: calc(100vh - 240px);
+	overflow-y: auto;
+}
+
+#war-actions.collapsed #war-mode-buttons,
+#war-actions.collapsed #war-hint,
+#war-actions.collapsed #war-form {
+	display: none;
+}
+
+@media (max-width: 1280px) {
+	#war-actions {
+		width: 210px;
+	}
+}
+
+/* Narrower screens: a slimmer hand bar and side tabs */
+@media (max-width: 1150px) {
+	.card-circle {
+		width: 32px;
+		height: 32px;
+	}
+
+	.card-number {
+		font-size: 12px;
+	}
+
+	#right-tab-tabs > li > a {
+		padding: 8px 4px;
+		font-size: 12px;
+	}
+}
