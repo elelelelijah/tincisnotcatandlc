@@ -14,7 +14,7 @@ var boardScale = INITIAL_HEX_SIZE;
  * @param tilesData - the tiles of the board, as sent by the server
  */
 function positionCursedBoard(tilesData) {
-	MIN_SCALE = 60;
+	MIN_SCALE = 36;
 	boardScale = 100;
 
 	var sumX = 0;

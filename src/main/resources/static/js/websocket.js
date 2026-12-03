@@ -1013,6 +1013,7 @@ function handleGetGameState(gameStateData) {
 	board = new Board();
 	board.createBoard(gameStateData.board);
 	board.draw();
+	scheduleFit();
 	drawWarUnits();
 	if (inLaunchMode) {
 		// the board was just rebuilt; mark the tiles again

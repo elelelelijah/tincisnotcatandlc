@@ -1312,6 +1312,7 @@ function revealCursedUI() {
 	$(".cursed-build-option").removeClass("hidden");
 	$(".cursed-trade-option").removeClass("hidden");
 	$(".cursed-card-option").removeClass("hidden");
+	$("body").addClass("cursed-game");
 	drawIndustryTrack();
 }
 
@@ -3849,4 +3850,162 @@ $(document).on("click", "#gift-confirm-btn", function () {
 	}
 	sendGiveCardsAction(parseInt($("#gift-to").val(), 10), c.resources, c.devCards);
 	$("#gift-modal").modal("hide");
+});
+
+
+//////////////////////////////////////////
+// Fitting the board on the screen
+//////////////////////////////////////////
+
+var viewAdjusted = false;   // true once the player pans or zooms themselves
+var fittingBoard = false;
+var FIT_MIN_SCALE = 36;
+var FIT_MAX_SCALE = 150;
+
+/* The part of the screen the board may use: above the hand bar, left of the side panel. */
+function boardAvailableRect() {
+	var pad = 8;
+	var right = $(window).width();
+	var side = $("#right-menu-container");
+	if (side.length && side.is(":visible")) {
+		right = side[0].getBoundingClientRect().left;
+	}
+	// keep clear of the war actions panel while it is open on the left
+	var left = pad;
+	var war = $("#war-actions");
+	if (war.length && war.is(":visible")) {
+		left = Math.max(left, war[0].getBoundingClientRect().right + pad);
+	}
+	var bottom = $(window).height();
+	var bar = $(".navbar-fixed-bottom .panel").first();
+	if (bar.length && bar.is(":visible")) {
+		bottom = bar[0].getBoundingClientRect().top;
+	}
+	return { left: left, top: pad, right: right - pad, bottom: bottom - pad };
+}
+
+/* The rectangle (in screen pixels) that all the land tiles cover, and a tile's width. */
+function landBounds() {
+	var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity, tileW = 0;
+	for (var i = 0; i < board.tiles.length; i++) {
+		var tile = board.tiles[i];
+		if (!isLandTile(tile)) {
+			continue;
+		}
+		var el = document.getElementById(tile.id + "-wrapper");
+		if (!el) {
+			continue;
+		}
+		var r = el.getBoundingClientRect();
+		left = Math.min(left, r.left);
+		top = Math.min(top, r.top);
+		right = Math.max(right, r.right);
+		bottom = Math.max(bottom, r.bottom);
+		tileW = Math.max(tileW, r.width);
+	}
+	return { left: left, top: top, right: right, bottom: bottom, tileW: tileW };
+}
+
+/*
+ * Scales and moves the board so that the whole island is visible in the free
+ * part of the screen.
+ */
+function fitBoardToView() {
+	if (typeof board === "undefined" || !board || board.tiles.length === 0) {
+		return;
+	}
+	fittingBoard = true;
+	try {
+		var a = boardAvailableRect();
+		var availW = a.right - a.left;
+		var availH = a.bottom - a.top;
+		if (availW < 100 || availH < 100) {
+			return;
+		}
+		var bb = landBounds();
+		if (!isFinite(bb.left)) {
+			return;
+		}
+		var margin = 0.6 * bb.tileW;   // room for the ports around the island
+		var ratio = Math.min(availW / (bb.right - bb.left + 2 * margin), availH / (bb.bottom - bb.top + 2 * margin));
+		var scale = Math.max(FIT_MIN_SCALE, Math.min(FIT_MAX_SCALE, board.scaleFactor * ratio));
+		board.scaleFactor = scale;
+		boardScale = scale;
+		board.draw();
+		// now move it into the middle of the free space
+		bb = landBounds();
+		board.transX += (a.left + availW / 2) - (bb.left + bb.right) / 2;
+		board.transY += (a.top + availH / 2) - (bb.top + bb.bottom) / 2;
+		boardX = board.transX;
+		boardY = board.transY;
+		board.draw();
+		if (typeof drawWarUnits === "function") {
+			drawWarUnits();
+		}
+		if (typeof refreshWarActions === "function") {
+			refreshWarActions();
+		}
+	} finally {
+		fittingBoard = false;
+	}
+}
+
+var fitTimer = null;
+
+/* Fits soon, unless the player has set their own view. */
+function scheduleFit() {
+	// automatic fitting is for Cursed Catan; the other modes keep their view
+	if (viewAdjusted || typeof gameSettings === "undefined" || !gameSettings || !gameSettings.isCursedCatan) {
+		return;
+	}
+	clearTimeout(fitTimer);
+	fitTimer = setTimeout(fitBoardToView, 60);
+}
+
+// The player's own panning and zooming wins over automatic fitting
+(function () {
+	var translate = Board.prototype.translate;
+	Board.prototype.translate = function (dx, dy) {
+		if (!fittingBoard && (dx || dy)) {
+			viewAdjusted = true;
+		}
+		return translate.call(this, dx, dy);
+	};
+	var scale = Board.prototype.scale;
+	Board.prototype.scale = function (delta) {
+		if (!fittingBoard && delta) {
+			viewAdjusted = true;
+		}
+		return scale.call(this, delta);
+	};
+})();
+
+$(window).on("resize", scheduleFit);
+
+$(document).on("click", "#fit-board-btn", function () {
+	viewAdjusted = false;
+	fitBoardToView();
+});
+
+// the hand bar grows and shrinks as cards come and go
+if (typeof ResizeObserver !== "undefined") {
+	var handBarWatcher = new ResizeObserver(scheduleFit);
+	$(function () {
+		var bar = $(".navbar-fixed-bottom .panel").first();
+		if (bar.length) {
+			handBarWatcher.observe(bar[0]);
+		}
+	});
+}
+
+$(document).on("click", "#cursed-cards-toggle", function () {
+	var panel = $("#cursed-cards-panel").toggleClass("collapsed");
+	$(this).html(panel.hasClass("collapsed") ? "&#9656;" : "&#9662;");
+	scheduleFit();
+});
+
+$(document).on("click", "#war-actions-toggle", function () {
+	var panel = $("#war-actions").toggleClass("collapsed");
+	$(this).html(panel.hasClass("collapsed") ? "&#9656;" : "&#9662;");
+	scheduleFit();
 });
